@@ -10,7 +10,16 @@ source .venv/bin/activate
 make
 ```
 
-`make setup` creates `.venv` and installs the Python plotting dependencies. It uses the oneMKL installation selected by `MKLROOT` or the standard Intel installation under `/opt/intel`. If the headers are missing there, it installs Intel's `mkl-devel` package in the new environment. To use an existing environment with the dependencies, activate it and run `make` directly. Make runs `python3` from the current shell's `PATH` by default. Use `PYTHON=python3.11` on the Make command line to select another interpreter.
+`make setup` creates `.venv` using the current Python when it is at least 3.9. On `ece001`, the system `python3` is 3.6.8, so setup selects the installed Python 3.11.13. After activation, `make` uses `python3` from the current environment. An existing environment with the dependencies can run `make` directly. The build uses oneMKL from `MKLROOT` or a standard Intel installation under `/opt/intel`. If the headers are missing there, setup installs Intel's `mkl-devel` package in the new environment.
+
+When the AFS home directory has limited space, place the environment on the local disk of `ece001`. From the same project directory, run the following commands once per new environment.
+
+```bash
+scratch=$(mktemp -d)
+make setup VENV="$scratch/.venv"
+source "$scratch/.venv/bin/activate"
+make
+```
 
 Each part can also be run on its own with `make part1`, `make part2` or `make part3`. Each target takes fresh measurements and writes its PDF to `plots/`. `make clean` removes the binaries, measurement logs, assembly listings and generated plots.
 
@@ -18,15 +27,23 @@ For the optional GPU experiment, run `make bonus` from the project root on an EC
 
 ## Measurement
 
+The November 30, 2026 run used `ece001`, with two Intel Xeon E5-2620 v3 processors at 2.40 GHz, 12 physical cores and 24 logical CPUs in total. GCC 8.5.0 compiled the C++ code. Parts 1 and 2 linked against the sequential LP64 libraries from Intel oneMKL 2026.2.2. To fit the home-directory quota, the Python environment, compiler output and benchmarks used the machine's temporary disk. The source files were verified against Git commit `06991f7`.
+
 All three CPU experiments use square matrices of doubles with side lengths 128, 256, 512, 1024, 1025, 2048 and 4096. Parts 1 and 2 warm up each implementation in the same process before measuring it, then check the output against the input. The plots report effective bandwidth from the median of ten comparison runs. For dense matrices the logical byte count is `16 × N²`, counting one eight-byte read and one eight-byte write per element. For CSR it is twice the combined size of the row offsets, column indices and values.
 
 ## Part 1 — Dense transpose
 
 The baseline reads each input row in order and writes down a column of the output. GCC compiles the same two loops at `-O1` and `-O3`. The library version calls `mkl_domatcopy('R', 'T', ...)` to transpose the row-major matrix directly into a separate output buffer, with a scale factor of one. [Intel dense transpose](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-c/2024-1/mkl-omatcopy.html)
 
+At `-O1`, the inner loop uses `movsd` to load and store one double at a time. At `-O3`, GCC checks for overlap and uses `movupd` to load two consecutive doubles on the fast path. It writes them separately with `movlpd` and `movhpd`, a full output row apart. A scalar instruction handles an odd final element. [Baseline assembly](part1/results/part1-O1.s) · [Optimized assembly](part1/results/part1-O3.s)
+
+At `N = 4096`, the `-O1` and `-O3` baselines reached 0.724 and 0.725 GB/s. Reading two values per instruction offered little improvement while the writes were still strided. Sequential oneMKL reached 1.247 GB/s, 1.72 times the `-O3` bandwidth. [Dense results](plots/plot-part1.pdf)
+
 ## Part 2 — CSR transpose
 
 The input generator uses seed 647 and stores about 1% of the matrix entries. For each output row, the baseline scans all input rows and copies entries whose column matches that output row. The work scales as `O(N × (N + nnz))`, where `nnz` is the number of stored entries. The oneMKL version wraps the input CSR arrays and calls `mkl_sparse_convert_csr` with `SPARSE_OPERATION_TRANSPOSE`. It sorts the output column indices and copies the CSR arrays into the caller's buffers. All of these steps are timed. [Intel sparse transpose](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-c/2026-2/mkl-sparse-convert-csr.html)
+
+On the common path where the column does not match, `-O1` reloads the row-offset pointer and compares against a row end in memory. At `-O3`, GCC holds that end in `%edx` and the column-index pointer in `%rcx` while scanning the row. Both versions still scan all entries for each output row. At `N = 4096`, the matrix had 166,949 stored entries. The two baselines reached 0.00494 and 0.00602 GB/s, and oneMKL reached 0.451 GB/s, 75.0 times the `-O3` bandwidth. [CSR results](plots/plot-part2.pdf) · [Baseline assembly](part2/results/part2-O1.s) · [Optimized assembly](part2/results/part2-O3.s)
 
 ## Part 3 — Automatic tuning
 
