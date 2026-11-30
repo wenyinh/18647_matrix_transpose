@@ -1,5 +1,7 @@
 CXXFLAGS ?= -std=c++17 -Wall -Wextra
 PYTHON ?= python3
+VENV ?= .venv
+SETUP_PYTHON = $(shell $(PYTHON) -c 'import sys; print(sys.executable if sys.version_info >= (3, 9) else "python3.11")')
 MKLROOT ?= $(firstword $(wildcard /opt/intel/oneapi/mkl/latest /opt/intel/mkl))
 MKL_PREFIX = $(or $(MKLROOT),$(shell $(PYTHON) -c 'import sys; print(sys.prefix)'))
 MKL_LIB = $(if $(wildcard $(MKL_PREFIX)/lib/intel64),$(MKL_PREFIX)/lib/intel64,$(MKL_PREFIX)/lib)
@@ -11,10 +13,10 @@ MKL_FLAGS = -I$(MKL_PREFIX)/include -Wl,-rpath,$(MKL_LIB) -Wl,--no-as-needed $(M
 all: part1 part2 part3
 
 setup:
-	$(PYTHON) -m venv .venv
-	.venv/bin/python -m pip install -r requirements.txt
+	"$(SETUP_PYTHON)" -m venv "$(VENV)"
+	"$(VENV)/bin/python" -m pip install --no-cache-dir -r requirements.txt
 ifeq ($(wildcard $(addsuffix /include/mkl.h,$(MKLROOT))),)
-	.venv/bin/python -m pip install mkl-devel
+	"$(VENV)/bin/python" -m pip install --no-cache-dir mkl-devel
 endif
 
 # Part 1 - dense transpose: -O1, -O3, Intel oneMKL.

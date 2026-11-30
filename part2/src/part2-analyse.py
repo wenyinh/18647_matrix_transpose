@@ -65,9 +65,13 @@ def main():
         positions = [i + offset for i in range(len(sizes))]
         label, color = STYLES[program]
         bars = ax.bar(positions, values, width=0.9 * spacing, label=label, color=color)
-        # Sparse compiler results are often nearly equal; stagger their labels.
-        padding = 16 if index == 0 else 3
-        ax.bar_label(bars, fmt="%.3g", padding=padding, fontsize=8)
+        if program == "part2":
+            # Put the baseline label above both compiler bars so the two values stay legible.
+            for x, value, o3 in zip(positions, values, bandwidth["part2-o3"]):
+                ax.annotate(f"{value:.3g}", (x, max(value, o3)), xytext=(0, 14),
+                            textcoords="offset points", ha="center", va="bottom", fontsize=8)
+        else:
+            ax.bar_label(bars, fmt="%.3g", padding=3, fontsize=8)
 
     ax.set_title("CSR matrix transpose", loc="left", fontsize=17, fontweight="bold", pad=16)
     ax.set_xticks(range(len(sizes)), sizes)
