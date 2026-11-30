@@ -49,7 +49,7 @@ def read_bandwidth(log_file):
 def main():
     results_dir = Path(__file__).resolve().parents[1] / "results"
     sizes, bandwidth = read_bandwidth(results_dir / "part1-compiler-runs.log")
-    fig, ax = plt.subplots(figsize=(11.25, 5.875), layout="constrained")
+    fig, ax = plt.subplots(figsize=(11.25, 6.5), layout="constrained")
     spacing = 0.80 / len(bandwidth)
     for index, (program, values) in enumerate(bandwidth.items()):
         label, color = STYLES[program]
@@ -66,13 +66,22 @@ def main():
     ax.grid(axis="y", color="#DFE5E9")
     ax.spines[["top", "right"]].set_visible(False)
     ax.margins(y=0.12)
-    ax.legend(frameon=False, ncols=len(bandwidth), loc="upper right")
+    ax.legend(frameon=False, ncols=len(bandwidth), loc="upper center", bbox_to_anchor=(0.5, -0.14))
 
-    output = results_dir / "part1-compiler-comparison.png"
-    with TemporaryDirectory(dir=results_dir) as folder:
-        image = Path(folder) / output.name
-        fig.savefig(image, dpi=160)
-        image.replace(output)
+    o3 = bandwidth["part1-o3"][-1]
+    method = "Both compiler runs transpose doubles with the same two nested loops."
+    result = f"At N = {sizes[-1]}, -O3 delivers {o3 / bandwidth['part1'][-1]:.2f}x the -O1 bandwidth."
+    if "part1-accelerate" in bandwidth:
+        method += " The library version calls vDSP_mtransD."
+        result += f" Accelerate delivers {bandwidth['part1-accelerate'][-1] / o3:.2f}x the -O3 bandwidth."
+    fig.supxlabel(f"{method}\n{result}", x=0.015, ha="left", fontsize=9)
+
+    output = results_dir.parents[1] / "plots/plot-part1.pdf"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as folder:
+        pdf = Path(folder) / output.name
+        fig.savefig(pdf)
+        pdf.replace(output)
     plt.close(fig)
 
 

@@ -1,89 +1,73 @@
 CXXFLAGS ?= -std=c++17 -Wall -Wextra
 PYTHON ?= $(or $(wildcard .venv/bin/python3),python3)
-N ?= 1024
-BASELINE = part1/src/benchmark.cpp part1/src/transpose_baseline.cpp
-ACCELERATE = part1/src/benchmark.cpp part1/src/transpose_accelerate.cpp
-LOG = part1/results/part1-compiler-runs.log
+PLATFORM := $(shell uname -s)
 
-.PHONY: all part1 part1-o3 part1-accelerate part1-asm part1-log part1-analyse clean
-all: build/part1 build/part1-o3
+.PHONY: all part1 part2 part3 clean
+.NOTPARALLEL:
+all: part1 part2 part3
 
-# 1. Baseline (-O1)
-part1: build/part1
-	./$< "$(N)"
-build/part1: $(BASELINE) part1/src/transpose.h Makefile | build
-	$(CXX) $(CXXFLAGS) -O1 $(BASELINE) -o $@
-
-# 2. Compiler optimization (-O3)
-part1-o3: build/part1-o3
-	./$< "$(N)"
-build/part1-o3: $(BASELINE) part1/src/transpose.h Makefile | build
-	$(CXX) $(CXXFLAGS) -O3 $(BASELINE) -o $@
-part1-asm: part1/src/transpose_baseline.cpp part1/src/transpose.h | part1/results
-	$(CXX) $(CXXFLAGS) -O1 -S $< -o part1/results/part1-O1.s
-	$(CXX) $(CXXFLAGS) -O3 -S $< -o part1/results/part1-O3.s
-
-# 3. Apple Accelerate
-ifeq ($(shell uname -s),Darwin)
-all: build/part1-accelerate
-part1-accelerate: build/part1-accelerate
-	./$< "$(N)"
-build/part1-accelerate: $(ACCELERATE) part1/src/transpose.h Makefile | build
-	$(CXX) $(CXXFLAGS) -O3 $(ACCELERATE) -o $@ -framework Accelerate
-
-part1-log: $(LOG)
-$(LOG):
-	$(MAKE) build/part1 build/part1-o3 build/part1-accelerate
-	$(PYTHON) part1/src/part1-log.py
-else
-.PHONY: build/part1-accelerate
-part1-accelerate part1-log build/part1-accelerate $(LOG):
+# Part 1 - dense transpose: -O1, -O3, Apple Accelerate.
+DENSE = part1/src
+part1:
+ifneq ($(PLATFORM),Darwin)
 	$(error Apple Accelerate requires macOS (Darwin))
 endif
+	mkdir -p build part1/results
+	$(CXX) $(CXXFLAGS) -O1 $(DENSE)/benchmark.cpp $(DENSE)/transpose_baseline.cpp -o build/part1
+	$(CXX) $(CXXFLAGS) -O3 $(DENSE)/benchmark.cpp $(DENSE)/transpose_baseline.cpp -o build/part1-o3
+	$(CXX) $(CXXFLAGS) -O3 $(DENSE)/benchmark.cpp $(DENSE)/transpose_accelerate.cpp -framework Accelerate -o build/part1-accelerate
+	$(CXX) $(CXXFLAGS) -O1 -S $(DENSE)/transpose_baseline.cpp -o part1/results/part1-O1.s
+	$(CXX) $(CXXFLAGS) -O3 -S $(DENSE)/transpose_baseline.cpp -o part1/results/part1-O3.s
+	$(PYTHON) $(DENSE)/part1-log.py
+	$(PYTHON) $(DENSE)/part1-analyse.py
 
-part1-analyse: $(LOG)
-	$(PYTHON) part1/src/part1-analyse.py
-
-# Part 2: CSR matrix transpose
-CSR_BASELINE = part2/src/benchmark.cpp part2/src/transpose_baseline.cpp
-CSR_EIGEN = part2/src/benchmark.cpp part2/src/transpose_eigen.cpp
-CSR_LOG = part2/results/part2-compiler-runs.log
-CSR_BINS = build/part2 build/part2-o3 build/part2-eigen
+# Part 2 - CSR transpose: -O1, -O3, Eigen.
+CSR = part2/src
 EIGEN_CFLAGS ?= $(patsubst -I%,-isystem %,$(shell pkg-config --cflags eigen3))
+part2:
+	mkdir -p build part2/results
+	$(CXX) $(CXXFLAGS) -O1 $(CSR)/benchmark.cpp $(CSR)/transpose_baseline.cpp -o build/part2
+	$(CXX) $(CXXFLAGS) -O3 $(CSR)/benchmark.cpp $(CSR)/transpose_baseline.cpp -o build/part2-o3
+	$(CXX) $(CXXFLAGS) -O3 $(EIGEN_CFLAGS) $(CSR)/benchmark.cpp $(CSR)/transpose_eigen.cpp -o build/part2-eigen
+	$(CXX) $(CXXFLAGS) -O1 -S $(CSR)/transpose_baseline.cpp -o part2/results/part2-O1.s
+	$(CXX) $(CXXFLAGS) -O3 -S $(CSR)/transpose_baseline.cpp -o part2/results/part2-O3.s
+	$(PYTHON) $(CSR)/part2-log.py
+	$(PYTHON) $(CSR)/part2-analyse.py
 
-.PHONY: part2 part2-o3 part2-eigen part2-asm part2-log part2-analyse
-all: $(CSR_BINS)
+# Part 3 - compile the baseline, then measure each tuning stage on this machine.
+TUNING = part3/src
+KERNEL = $(TUNING)/benchmark.cpp $(TUNING)/transpose_baseline.cpp $(TUNING)/transpose_unrolled.cpp
+SERIAL = $(KERNEL) $(TUNING)/transpose_tiled.cpp
+PARALLEL = $(KERNEL) $(TUNING)/transpose_openmp.cpp
+part3: build/part3
+	$(PYTHON) $(TUNING)/part3-tune.py tiling
+	$(PYTHON) $(TUNING)/part3-tune.py unroll
+	$(PYTHON) $(TUNING)/part3-tune.py openmp
+	$(PYTHON) $(TUNING)/part3-analyse.py tiling
+	$(PYTHON) $(TUNING)/part3-analyse.py unroll
+	$(PYTHON) $(TUNING)/part3-analyse.py openmp
 
-# 1. Baseline (-O1)
-part2: build/part2
-	./$< "$(N)"
-build/part2: $(CSR_BASELINE) part2/src/transpose.h Makefile | build
-	$(CXX) $(CXXFLAGS) -O1 $(CSR_BASELINE) -o $@
+# The tuner requests these binaries for the unroll factors it tests.
+ifeq ($(PLATFORM),Darwin)
+LIBOMP ?= $(shell brew --prefix libomp)
+OMP_FLAGS ?= -Xpreprocessor -fopenmp -I$(LIBOMP)/include -L$(LIBOMP)/lib -lomp
+else
+OMP_FLAGS ?= -fopenmp
+endif
+build/part3: $(SERIAL) $(TUNING)/transpose.h $(TUNING)/unroll_factor.h Makefile
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) -O3 -I$(TUNING) $(SERIAL) -o $@
 
-# 2. Compiler optimization (-O3)
-part2-o3: build/part2-o3
-	./$< "$(N)"
-build/part2-o3: $(CSR_BASELINE) part2/src/transpose.h Makefile | build
-	$(CXX) $(CXXFLAGS) -O3 $(CSR_BASELINE) -o $@
-part2-asm: part2/src/transpose_baseline.cpp part2/src/transpose.h | part2/results
-	$(CXX) $(CXXFLAGS) -O1 -S $< -o part2/results/part2-O1.s
-	$(CXX) $(CXXFLAGS) -O3 -S $< -o part2/results/part2-O3.s
+.PRECIOUS: build/part3-u%/unroll_factor.h
+build/part3-u%/unroll_factor.h: Makefile
+	mkdir -p $(@D)
+	printf '%s\n' 'constexpr int unroll_factor = $*;' 'static_assert(unroll_factor > 0, "The unroll factor must be positive.");' > $@
 
-# 3. Eigen Sparse
-part2-eigen: build/part2-eigen
-	./$< "$(N)"
-build/part2-eigen: $(CSR_EIGEN) part2/src/transpose.h Makefile | build
-	$(CXX) $(CXXFLAGS) -O3 $(EIGEN_CFLAGS) $(CSR_EIGEN) -o $@
+build/part3-unroll-%: build/part3-u%/unroll_factor.h $(SERIAL) $(TUNING)/transpose.h Makefile
+	$(CXX) $(CXXFLAGS) -O3 -Werror=unknown-pragmas -Ibuild/part3-u$* $(SERIAL) -o $@
+build/part3-omp-%: build/part3-u%/unroll_factor.h $(PARALLEL) $(TUNING)/transpose.h Makefile
+	$(CXX) $(CXXFLAGS) -O3 -Werror=unknown-pragmas -Ibuild/part3-u$* $(PARALLEL) $(OMP_FLAGS) -o $@
 
-part2-log: $(CSR_LOG)
-$(CSR_LOG):
-	$(MAKE) $(CSR_BINS)
-	$(PYTHON) part2/src/part2-log.py
-part2-analyse: $(CSR_LOG)
-	$(PYTHON) part2/src/part2-analyse.py
-
-build part1/results part2/results:
-	mkdir -p $@
 clean:
-	rm -rf build part1/results part2/results
-	$(RM) plots/part2.pdf
+	rm -rf build part1/results part2/results part3/results
+	$(RM) plots/plot-part1.pdf plots/plot-part2.pdf plots/plot-part3.pdf

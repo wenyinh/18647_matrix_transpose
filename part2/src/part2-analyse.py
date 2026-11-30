@@ -54,19 +54,11 @@ def read_bandwidth(log_file):
     return sizes, bandwidth
 
 
-def save_figure(fig, output):
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=output.parent) as folder:
-        image = Path(folder) / output.name
-        fig.savefig(image, dpi=160)
-        image.replace(output)
-
-
 def main():
     root = Path(__file__).resolve().parents[2]
     results = root / "part2/results"
     sizes, bandwidth = read_bandwidth(results / "part2-compiler-runs.log")
-    fig, ax = plt.subplots(figsize=(11.25, 5.875), layout="constrained")
+    fig, ax = plt.subplots(figsize=(11.25, 6.5), layout="constrained")
     spacing = 0.80 / len(bandwidth)
     for index, (program, values) in enumerate(bandwidth.items()):
         offset = (index - (len(bandwidth) - 1) / 2) * spacing
@@ -89,8 +81,20 @@ def main():
     ax.set_ylim(min(values) / 2, max(values) * 2)
     ax.legend(frameon=False, ncols=len(bandwidth), loc="upper center", bbox_to_anchor=(0.5, -0.14))
 
-    save_figure(fig, results / "part2-compiler-comparison.png")
-    save_figure(fig, root / "plots/part2.pdf")
+    o3 = bandwidth["part2-o3"][-1]
+    fig.supxlabel(
+        "The baseline scans all CSR rows for each output row. Eigen transposes the sparse matrix and copies the result into CSR arrays.\n"
+        f"At N = {sizes[-1]}, -O3 delivers {o3 / bandwidth['part2'][-1]:.2f}x the -O1 bandwidth. "
+        f"Eigen delivers {bandwidth['part2-eigen'][-1] / o3:.1f}x the -O3 bandwidth.",
+        x=0.015, ha="left", fontsize=9,
+    )
+
+    output = root / "plots/plot-part2.pdf"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as folder:
+        pdf = Path(folder) / output.name
+        fig.savefig(pdf)
+        pdf.replace(output)
     plt.close(fig)
 
 
