@@ -52,7 +52,19 @@ On the common path where the column does not match, `-O1` reloads the row-offset
 3. **Unrolling.** An unroll factor `U` asks the compiler to group `U` iterations of the innermost column loop within one thread. For each selected tile configuration, try every integer from 1 to the smaller of 16 and the innermost tile width. Use five runs per candidate. `U = 1` keeps ordinary `-O3` optimization.
 4. **OpenMP.** Distribute the outermost tile rows across threads. Each tile row writes a distinct band of output columns. Test thread counts and two static schedules. `static` assigns contiguous groups of tile rows, and `static,1` assigns tile rows round-robin. Warm the OpenMP team before timing. Choose by median time over three runs, then remeasure all six plotted approaches in shuffled order for ten rounds. [OpenMP worksharing loops](https://www.openmp.org/spec-html/5.1/openmpsu48.html)
 
-The tuner repeats the search on the machine where it runs. It records both selected tile configurations, their unroll factors and the winning OpenMP thread count and schedule for each matrix size. [Final comparison log](part3/results/part3-openmp-runs.log)
+On `ece001`, `static` won the OpenMP search at all seven sizes. The table shows the tile widths and unroll factor `U` selected for each serial kernel, the kernel chosen for OpenMP, and the OpenMP bandwidth in the final ten rounds. [Tiling log](part3/results/part3-tiling-runs.log) · [Unrolling log](part3/results/part3-unroll-runs.log) · [OpenMP log](part3/results/part3-openmp-runs.log)
+
+| N | One level (width, U) | Two levels (outer × inner, U) | OpenMP tile choice | Threads | OpenMP GB/s |
+|---:|---|---|---|---:|---:|
+| 128 | 16, 15 | 32 × 16, 12 | Two levels | 2 | 5.37 |
+| 256 | 8, 7 | 16 × 8, 1 | One level | 4 | 8.31 |
+| 512 | 8, 7 | 128 × 8, 8 | One level | 12 | 10.14 |
+| 1024 | 8, 3 | 512 × 8, 2 | One level | 12 | 9.49 |
+| 1025 | 5, 1 | 205 × 5, 3 | One level | 16 | 9.18 |
+| 2048 | 8, 5 | 256 × 8, 6 | Two levels | 8 | 8.58 |
+| 4096 | 8, 7 | 256 × 8, 5 | Two levels | 16 | 8.59 |
+
+Before unrolling, two-level tiling outperformed one-level tiling at five of seven sizes. At `N = 4096`, the sequential baseline reached 0.618 GB/s. Two-level tiling reached 2.239 GB/s, and adding `U = 5` brought it to 2.243 GB/s. Running that kernel with 16 threads reached 8.585 GB/s, or 3.83 times its serial bandwidth and 13.90 times the baseline. For `N = 128`, the serial two-level kernel with `U = 12` reached 7.52 GB/s, ahead of the two-thread result of 5.37 GB/s. [Part 3 comparison plot](plots/plot-part3.pdf)
 
 ## Bonus — Dense transpose on a GPU
 
