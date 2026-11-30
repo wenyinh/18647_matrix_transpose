@@ -15,8 +15,10 @@ all: part1 part2 part3
 setup:
 	"$(SETUP_PYTHON)" -m venv "$(VENV)"
 	"$(VENV)/bin/python" -m pip install --no-cache-dir -r requirements.txt
+ifeq ($(shell uname -sm),Linux x86_64)
 ifeq ($(wildcard $(addsuffix /include/mkl.h,$(MKLROOT))),)
 	"$(VENV)/bin/python" -m pip install --no-cache-dir mkl-devel
+endif
 endif
 
 # Part 1 - dense transpose: -O1, -O3, Intel oneMKL.

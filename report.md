@@ -2,7 +2,7 @@
 
 ## Running it
 
-The tests ran on `ece001` (12 Xeon cores and a Tesla T4) with GCC 8.5, OpenMP, single-threaded oneMKL 2026.2.2, Python 3.11 and CUDA 13.1. Run `make setup` from the HW5 directory to create `.venv` inside the project.
+The tests ran on `ece001` (12 Xeon cores and a Tesla T4) with GCC 8.5, OpenMP, single-threaded oneMKL 2026.2.2, Python 3.11 and CUDA 13.1. In an SSH session on `ece001`, open the HW5 directory and run `make setup` to create the Python environment.
 
 ```bash
 make setup
