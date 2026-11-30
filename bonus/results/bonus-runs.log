@@ -1,0 +1,78 @@
+GPU = Tesla T4, compute capability = 7.5
+N = 128, trial = 1, kernel_ms = 0.017536
+N = 128, trial = 2, kernel_ms = 0.014368
+N = 128, trial = 3, kernel_ms = 0.011776
+N = 128, trial = 4, kernel_ms = 0.010816
+N = 128, trial = 5, kernel_ms = 0.011584
+N = 128, trial = 6, kernel_ms = 0.011968
+N = 128, trial = 7, kernel_ms = 0.010912
+N = 128, trial = 8, kernel_ms = 0.010336
+N = 128, trial = 9, kernel_ms = 0.011680
+N = 128, trial = 10, kernel_ms = 0.011904
+N = 128, transpose verified, median_ms = 0.011728, bandwidth = 22.351978 GB/s
+N = 256, trial = 1, kernel_ms = 0.023040
+N = 256, trial = 2, kernel_ms = 0.022240
+N = 256, trial = 3, kernel_ms = 0.020640
+N = 256, trial = 4, kernel_ms = 0.020512
+N = 256, trial = 5, kernel_ms = 0.020512
+N = 256, trial = 6, kernel_ms = 0.019072
+N = 256, trial = 7, kernel_ms = 0.020512
+N = 256, trial = 8, kernel_ms = 0.020544
+N = 256, trial = 9, kernel_ms = 0.020448
+N = 256, trial = 10, kernel_ms = 0.019904
+N = 256, transpose verified, median_ms = 0.020512, bandwidth = 51.120125 GB/s
+N = 512, trial = 1, kernel_ms = 0.057152
+N = 512, trial = 2, kernel_ms = 0.056640
+N = 512, trial = 3, kernel_ms = 0.054880
+N = 512, trial = 4, kernel_ms = 0.053728
+N = 512, trial = 5, kernel_ms = 0.055072
+N = 512, trial = 6, kernel_ms = 0.053728
+N = 512, trial = 7, kernel_ms = 0.054656
+N = 512, trial = 8, kernel_ms = 0.053984
+N = 512, trial = 9, kernel_ms = 0.055328
+N = 512, trial = 10, kernel_ms = 0.055936
+N = 512, transpose verified, median_ms = 0.054976, bandwidth = 76.293362 GB/s
+N = 1024, trial = 1, kernel_ms = 0.198176
+N = 1024, trial = 2, kernel_ms = 0.196288
+N = 1024, trial = 3, kernel_ms = 0.195552
+N = 1024, trial = 4, kernel_ms = 0.194368
+N = 1024, trial = 5, kernel_ms = 0.194624
+N = 1024, trial = 6, kernel_ms = 0.194656
+N = 1024, trial = 7, kernel_ms = 0.194464
+N = 1024, trial = 8, kernel_ms = 0.194560
+N = 1024, trial = 9, kernel_ms = 0.194528
+N = 1024, trial = 10, kernel_ms = 0.194592
+N = 1024, transpose verified, median_ms = 0.194608, bandwidth = 86.210309 GB/s
+N = 1025, trial = 1, kernel_ms = 0.169472
+N = 1025, trial = 2, kernel_ms = 0.166496
+N = 1025, trial = 3, kernel_ms = 0.166304
+N = 1025, trial = 4, kernel_ms = 0.164544
+N = 1025, trial = 5, kernel_ms = 0.165856
+N = 1025, trial = 6, kernel_ms = 0.165472
+N = 1025, trial = 7, kernel_ms = 0.165728
+N = 1025, trial = 8, kernel_ms = 0.166368
+N = 1025, trial = 9, kernel_ms = 0.165120
+N = 1025, trial = 10, kernel_ms = 0.165792
+N = 1025, transpose verified, median_ms = 0.165824, bandwidth = 101.372542 GB/s
+N = 2048, trial = 1, kernel_ms = 0.642944
+N = 2048, trial = 2, kernel_ms = 0.636896
+N = 2048, trial = 3, kernel_ms = 0.637440
+N = 2048, trial = 4, kernel_ms = 0.636928
+N = 2048, trial = 5, kernel_ms = 0.636928
+N = 2048, trial = 6, kernel_ms = 0.637280
+N = 2048, trial = 7, kernel_ms = 0.634944
+N = 2048, trial = 8, kernel_ms = 0.637984
+N = 2048, trial = 9, kernel_ms = 0.636928
+N = 2048, trial = 10, kernel_ms = 0.637984
+N = 2048, transpose verified, median_ms = 0.637104, bandwidth = 105.334232 GB/s
+N = 4096, trial = 1, kernel_ms = 2.788096
+N = 4096, trial = 2, kernel_ms = 2.789696
+N = 4096, trial = 3, kernel_ms = 2.787040
+N = 4096, trial = 4, kernel_ms = 2.785280
+N = 4096, trial = 5, kernel_ms = 2.786688
+N = 4096, trial = 6, kernel_ms = 2.789568
+N = 4096, trial = 7, kernel_ms = 2.787328
+N = 4096, trial = 8, kernel_ms = 2.784064
+N = 4096, trial = 9, kernel_ms = 2.786528
+N = 4096, trial = 10, kernel_ms = 2.787808
+N = 4096, transpose verified, median_ms = 2.787184, bandwidth = 96.310633 GB/s
