@@ -13,9 +13,11 @@ make
 
 To run one part, use `make part1`, `make part2` or `make part3`. Each command takes new measurements and writes its PDF to `plots/`. Part 1 requires macOS. On Linux, Part 2 uses Eigen through `pkg-config`, and Part 3 uses a compiler with `-fopenmp`. `make clean` removes the binaries, measurement logs, assembly listings and generated plots.
 
+For the optional GPU experiment, run `make bonus` from the project root on an ECE Linux machine with an NVIDIA GPU and the CUDA Toolkit. The target builds with `nvcc` and prints the results. It saves the log in `bonus/results/bonus-runs.log` after all sizes pass verification.
+
 ## Measurement
 
-The results below come from the November 30, 2026 run on a 12-core Apple M3 Pro with Apple Clang 21.0.0. Each run uses a square matrix of doubles, times only the transpose, then checks the output against the input. The plots report effective bandwidth from the median of ten comparison runs. For dense matrices the logical byte count is `16 × N²`, counting one eight-byte read and one eight-byte write per element. For CSR it is twice the combined size of the row offsets, column indices and values. Extra memory traffic affects the measured time.
+The results for Parts 1–3 come from the November 30, 2026 run on a 12-core Apple M3 Pro with Apple Clang 21.0.0. Each run uses a square matrix of doubles, times only the transpose, then checks the output against the input. The plots report effective bandwidth from the median of ten comparison runs. For dense matrices the logical byte count is `16 × N²`, counting one eight-byte read and one eight-byte write per element. For CSR it is twice the combined size of the row offsets, column indices and values. Extra memory traffic affects the measured time.
 
 ## Part 1 — Dense transpose
 
@@ -49,3 +51,9 @@ Both compiler builds retain the column comparison and the three nested loops. On
 | 4096 | 8, 6 | 8, 4, 1 | One level | 12 | `static,1` | 39.20 |
 
 Before explicit unrolling, two-level tiling was faster than one level at five of the seven sizes. At `N = 4096`, one-level tiling raised bandwidth from 3.24 to 9.60 GB/s. Unrolling by six raised it to 9.65 GB/s, and using twelve threads on that same configuration raised it to 39.20 GB/s. At `N = 128`, the selected OpenMP run reached 27.41 GB/s compared with 42.23 GB/s for the same serial configuration. The small matrix offered too little work to recover the parallel overhead in this run. [Tuning results](plots/plot-part3.pdf) · [Final comparison log](part3/results/part3-openmp-runs.log)
+
+## Bonus — Dense transpose on a GPU
+
+The CUDA kernel assigns one matrix element to each thread. A block covers 32 columns and 8 rows. Thread `(row, col)` reads `A[row * N + col]` and writes `B[col * N + row]`. Each thread owns one output element, so the threads can work independently. Neighboring threads read adjacent doubles and write to addresses `N` doubles apart. The grid rounds up in each dimension. A bounds check handles partial blocks, including the last row and column for `N = 1025`. [CUDA kernel](bonus/src/transpose_cuda.cu)
+
+The benchmark uses the same seven sizes as Part 1. After one warm-up, CUDA events time ten kernel launches individually. Both host–device copies occur outside the timed region. After the last run, the CPU checks every output element. The log reports each kernel time and the effective bandwidth computed from the median. The ECE GPU run is pending. [CUDA event timing](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#using-cuda-gpu-timers)

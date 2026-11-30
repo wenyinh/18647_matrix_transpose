@@ -2,7 +2,7 @@ CXXFLAGS ?= -std=c++17 -Wall -Wextra
 PYTHON ?= $(or $(wildcard .venv/bin/python3),python3)
 PLATFORM := $(shell uname -s)
 
-.PHONY: all part1 part2 part3 clean
+.PHONY: all part1 part2 part3 bonus clean
 .NOTPARALLEL:
 all: part1 part2 part3
 
@@ -68,6 +68,15 @@ build/part3-unroll-%: build/part3-u%/unroll_factor.h $(SERIAL) $(TUNING)/transpo
 build/part3-omp-%: build/part3-u%/unroll_factor.h $(PARALLEL) $(TUNING)/transpose.h Makefile
 	$(CXX) $(CXXFLAGS) -O3 -Werror=unknown-pragmas -Ibuild/part3-u$* $(PARALLEL) $(OMP_FLAGS) -o $@
 
+# Bonus - dense transpose on an NVIDIA GPU.
+NVCC ?= $(or $(wildcard /usr/local/cuda/bin/nvcc),nvcc)
+bonus:
+	mkdir -p build bonus/results
+	$(NVCC) -O3 -std=c++17 bonus/src/transpose_cuda.cu -o build/bonus
+	./build/bonus > bonus/results/bonus-runs.log.tmp
+	mv bonus/results/bonus-runs.log.tmp bonus/results/bonus-runs.log
+	cat bonus/results/bonus-runs.log
+
 clean:
-	rm -rf build part1/results part2/results part3/results
+	rm -rf build part1/results part2/results part3/results bonus/results
 	$(RM) plots/plot-part1.pdf plots/plot-part2.pdf plots/plot-part3.pdf
