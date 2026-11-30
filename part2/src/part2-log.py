@@ -14,13 +14,9 @@ def run_transpose(program, size):
 
 def main():
     lines = []
-    run_order = ["part2", "part2-o3", "part2-eigen"]
+    run_order = ["part2", "part2-o3", "part2-mkl"]
 
     for size in SIZES:
-        # Warm up each version once before recording results.
-        for program in run_order:
-            run_transpose(program, size)
-
         for trial in range(1, TRIALS + 1):
             for program in run_order:
                 result = run_transpose(program, size)

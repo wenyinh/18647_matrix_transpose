@@ -68,6 +68,7 @@ int main(int argc, char* argv[]) {
         const size_t nnz = input.values.size();
         CsrMatrix output(n, nnz);
 
+        transpose(input, output);  // Warm up the library and buffers before timing.
         auto start = chrono::steady_clock::now();
         transpose(input, output);
         chrono::duration<double> elapsed = chrono::steady_clock::now() - start;
@@ -88,6 +89,9 @@ int main(int argc, char* argv[]) {
         cerr << "Not enough memory for both matrices.\n";
         return 1;
     } catch (const length_error& error) {
+        cerr << error.what() << '\n';
+        return 1;
+    } catch (const runtime_error& error) {
         cerr << error.what() << '\n';
         return 1;
     }

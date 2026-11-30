@@ -1,5 +1,4 @@
 import subprocess
-import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -14,17 +13,10 @@ def run_transpose(program, size):
 
 
 def main():
-    if sys.platform != "darwin":
-        raise RuntimeError(f"Apple Accelerate requires macOS (Darwin). Detected {sys.platform}.")
-
     lines = []
-    run_order = ["part1", "part1-o3", "part1-accelerate"]
+    run_order = ["part1", "part1-o3", "part1-mkl"]
 
     for size in SIZES:
-        # Warm up each version once before recording results.
-        for program in run_order:
-            run_transpose(program, size)
-
         for trial in range(1, TRIALS + 1):
             for program in run_order:
                 result = run_transpose(program, size)

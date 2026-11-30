@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 STYLES = {
     "part2": ("-O1", "#4978A5"),
     "part2-o3": ("-O3", "#BF592E"),
-    "part2-eigen": ("Eigen", "#317D63"),
+    "part2-mkl": ("Intel oneMKL", "#317D63"),
 }
 
 
@@ -83,9 +83,9 @@ def main():
 
     o3 = bandwidth["part2-o3"][-1]
     fig.supxlabel(
-        "The baseline scans all CSR rows for each output row. Eigen transposes the sparse matrix and copies the result into CSR arrays.\n"
+        "The baseline scans all CSR rows for each output row. Intel oneMKL transposes the CSR matrix and exports its values and indices.\n"
         f"At N = {sizes[-1]}, -O3 delivers {o3 / bandwidth['part2'][-1]:.2f}x the -O1 bandwidth. "
-        f"Eigen delivers {bandwidth['part2-eigen'][-1] / o3:.1f}x the -O3 bandwidth.",
+        f"oneMKL delivers {bandwidth['part2-mkl'][-1] / o3:.1f}x the -O3 bandwidth.",
         x=0.015, ha="left", fontsize=9,
     )
 

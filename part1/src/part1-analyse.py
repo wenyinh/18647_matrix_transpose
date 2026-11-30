@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 STYLES = {
     "part1": ("-O1", "#4978A5"),
     "part1-o3": ("-O3", "#BF592E"),
-    "part1-accelerate": ("Apple Accelerate", "#317D63"),
+    "part1-mkl": ("Intel oneMKL", "#317D63"),
 }
 
 
@@ -33,7 +33,7 @@ def read_bandwidth(log_file):
     sizes = sorted(times["part1"])
     bandwidth = {}
     for program, runs in times.items():
-        if program == "part1-accelerate" and not runs:
+        if program == "part1-mkl" and not runs:
             continue  # Older logs contain only the two compiler versions.
         if not sizes or sorted(runs) != sizes:
             raise ValueError(f"The log needs {program} runs for each matrix size.")
@@ -71,9 +71,9 @@ def main():
     o3 = bandwidth["part1-o3"][-1]
     method = "Both compiler runs transpose doubles with the same two nested loops."
     result = f"At N = {sizes[-1]}, -O3 delivers {o3 / bandwidth['part1'][-1]:.2f}x the -O1 bandwidth."
-    if "part1-accelerate" in bandwidth:
-        method += " The library version calls vDSP_mtransD."
-        result += f" Accelerate delivers {bandwidth['part1-accelerate'][-1] / o3:.2f}x the -O3 bandwidth."
+    if "part1-mkl" in bandwidth:
+        method += " The library version calls Intel oneMKL's mkl_domatcopy."
+        result += f" oneMKL delivers {bandwidth['part1-mkl'][-1] / o3:.2f}x the -O3 bandwidth."
     fig.supxlabel(f"{method}\n{result}", x=0.015, ha="left", fontsize=9)
 
     output = results_dir.parents[1] / "plots/plot-part1.pdf"

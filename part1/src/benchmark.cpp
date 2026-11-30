@@ -39,6 +39,7 @@ int main(int argc, char* argv[]) {
         input[i] = i + 1;
     }
 
+    transpose(input.data(), output.data(), n);  // Warm up in the process that takes the measurement.
     auto start = chrono::steady_clock::now();
     transpose(input.data(), output.data(), n);
     chrono::duration<double> elapsed = chrono::steady_clock::now() - start;

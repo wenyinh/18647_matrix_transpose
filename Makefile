@@ -1,34 +1,41 @@
 CXXFLAGS ?= -std=c++17 -Wall -Wextra
-PYTHON ?= $(or $(wildcard .venv/bin/python3),python3)
-PLATFORM := $(shell uname -s)
+PYTHON ?= python3
+MKLROOT ?= $(firstword $(wildcard /opt/intel/oneapi/mkl/latest /opt/intel/mkl))
+MKL_PREFIX = $(or $(MKLROOT),$(shell $(PYTHON) -c 'import sys; print(sys.prefix)'))
+MKL_LIB = $(if $(wildcard $(MKL_PREFIX)/lib/intel64),$(MKL_PREFIX)/lib/intel64,$(MKL_PREFIX)/lib)
+MKL_LIBS = $(foreach name,intel_lp64 sequential core,$(firstword $(wildcard $(MKL_LIB)/libmkl_$(name).so*)))
+MKL_FLAGS = -I$(MKL_PREFIX)/include -Wl,-rpath,$(MKL_LIB) -Wl,--no-as-needed $(MKL_LIBS) -lpthread -lm -ldl
 
-.PHONY: all part1 part2 part3 bonus clean
+.PHONY: all setup part1 part2 part3 bonus clean
 .NOTPARALLEL:
 all: part1 part2 part3
 
-# Part 1 - dense transpose: -O1, -O3, Apple Accelerate.
+setup:
+	$(PYTHON) -m venv .venv
+	.venv/bin/python -m pip install -r requirements.txt
+ifeq ($(wildcard $(addsuffix /include/mkl.h,$(MKLROOT))),)
+	.venv/bin/python -m pip install mkl-devel
+endif
+
+# Part 1 - dense transpose: -O1, -O3, Intel oneMKL.
 DENSE = part1/src
 part1:
-ifneq ($(PLATFORM),Darwin)
-	$(error Apple Accelerate requires macOS (Darwin))
-endif
 	mkdir -p build part1/results
 	$(CXX) $(CXXFLAGS) -O1 $(DENSE)/benchmark.cpp $(DENSE)/transpose_baseline.cpp -o build/part1
 	$(CXX) $(CXXFLAGS) -O3 $(DENSE)/benchmark.cpp $(DENSE)/transpose_baseline.cpp -o build/part1-o3
-	$(CXX) $(CXXFLAGS) -O3 $(DENSE)/benchmark.cpp $(DENSE)/transpose_accelerate.cpp -framework Accelerate -o build/part1-accelerate
+	$(CXX) $(CXXFLAGS) -O3 $(DENSE)/benchmark.cpp $(DENSE)/transpose_mkl.cpp $(MKL_FLAGS) -o build/part1-mkl
 	$(CXX) $(CXXFLAGS) -O1 -S $(DENSE)/transpose_baseline.cpp -o part1/results/part1-O1.s
 	$(CXX) $(CXXFLAGS) -O3 -S $(DENSE)/transpose_baseline.cpp -o part1/results/part1-O3.s
 	$(PYTHON) $(DENSE)/part1-log.py
 	$(PYTHON) $(DENSE)/part1-analyse.py
 
-# Part 2 - CSR transpose: -O1, -O3, Eigen.
+# Part 2 - CSR transpose: -O1, -O3, Intel oneMKL.
 CSR = part2/src
-EIGEN_CFLAGS ?= $(patsubst -I%,-isystem %,$(shell pkg-config --cflags eigen3))
 part2:
 	mkdir -p build part2/results
 	$(CXX) $(CXXFLAGS) -O1 $(CSR)/benchmark.cpp $(CSR)/transpose_baseline.cpp -o build/part2
 	$(CXX) $(CXXFLAGS) -O3 $(CSR)/benchmark.cpp $(CSR)/transpose_baseline.cpp -o build/part2-o3
-	$(CXX) $(CXXFLAGS) -O3 $(EIGEN_CFLAGS) $(CSR)/benchmark.cpp $(CSR)/transpose_eigen.cpp -o build/part2-eigen
+	$(CXX) $(CXXFLAGS) -O3 $(CSR)/benchmark.cpp $(CSR)/transpose_mkl.cpp $(MKL_FLAGS) -o build/part2-mkl
 	$(CXX) $(CXXFLAGS) -O1 -S $(CSR)/transpose_baseline.cpp -o part2/results/part2-O1.s
 	$(CXX) $(CXXFLAGS) -O3 -S $(CSR)/transpose_baseline.cpp -o part2/results/part2-O3.s
 	$(PYTHON) $(CSR)/part2-log.py
@@ -48,12 +55,7 @@ part3: build/part3
 	$(PYTHON) $(TUNING)/part3-analyse.py openmp
 
 # The tuner requests these binaries for the unroll factors it tests.
-ifeq ($(PLATFORM),Darwin)
-LIBOMP ?= $(shell brew --prefix libomp)
-OMP_FLAGS ?= -Xpreprocessor -fopenmp -I$(LIBOMP)/include -L$(LIBOMP)/lib -lomp
-else
 OMP_FLAGS ?= -fopenmp
-endif
 build/part3: $(SERIAL) $(TUNING)/transpose.h $(TUNING)/unroll_factor.h Makefile
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) -O3 -I$(TUNING) $(SERIAL) -o $@
