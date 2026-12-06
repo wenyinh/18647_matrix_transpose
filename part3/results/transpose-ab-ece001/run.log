@@ -1,0 +1,25 @@
+Finished pair 1/6 at all thread counts.
+Finished pair 2/6 at all thread counts.
+Finished pair 3/6 at all thread counts.
+Finished pair 4/6 at all thread counts.
+Finished pair 5/6 at all thread counts.
+Finished pair 6/6 at all thread counts.
+Times are milliseconds per transpose. A positive paired A-B favors B.
+threads  pairs    A (ms)    B (ms)    A-B (ms)    B gain (%)    B faster
+      1      6    90.425    91.800      -1.306         -1.44     1/6
+      2      6    62.681    62.904      -0.618         -0.99     3/6
+      4      6    38.613    37.437       0.961          2.48     6/6
+      8      6    28.091    27.354       0.236          0.70     3/6
+     12      6    29.679    29.317       0.211          0.71     3/6
+     16      6    26.376    28.306      -0.677         -2.50     2/6
+A 8 200 4.668811979
+A 12 200 4.613868534
+A 16 200 4.200631664
+B 8 200 4.709705686
+B 12 200 4.830941975
+B 16 200 4.922677097
+copy 8 200 2.075568084
+copy 12 200 2.370005396
+copy 16 200 2.67170591
+RESULT_BUNDLE=/afs/andrew.cmu.edu/usr7/wenyinh/private/18647/HW5/part3/results/transpose-ab-ece001-transpose-ab.B8dxuRmy.tar.gz
+AB_DONE=/tmp/transpose-ab.B8dxuRmy/out

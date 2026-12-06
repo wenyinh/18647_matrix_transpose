@@ -1,0 +1,8 @@
+
+ Performance counter stats for 'system wide':
+
+   <not supported> MiB  uncore_imc_0/cas_count_read/u                                   
+
+       0.012991038 seconds time elapsed
+
+IMC permissions check exit 0

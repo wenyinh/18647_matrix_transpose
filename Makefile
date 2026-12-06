@@ -74,6 +74,11 @@ build/part3-unroll-%: build/part3-u%/unroll_factor.h $(SERIAL) $(TUNING)/transpo
 build/part3-omp-%: build/part3-u%/unroll_factor.h $(PARALLEL) $(TUNING)/transpose.h Makefile
 	$(CXX) $(CXXFLAGS) -O3 -Werror=unknown-pragmas -Ibuild/part3-u$* $(PARALLEL) $(OMP_FLAGS) -o $@
 
+# Fixed-size comparison of repeated and persistent OpenMP parallel regions.
+AB_SOURCES = $(TUNING)/transpose-ab.cpp $(TUNING)/transpose_openmp.cpp $(TUNING)/transpose_unrolled.cpp
+build/transpose-ab: $(AB_SOURCES) build/part3-u5/unroll_factor.h $(TUNING)/transpose.h Makefile
+	$(CXX) $(CXXFLAGS) -O3 -Werror=unknown-pragmas -Ibuild/part3-u5 $(AB_SOURCES) $(OMP_FLAGS) -o $@
+
 # Bonus - dense transpose on an NVIDIA GPU.
 NVCC ?= $(or $(wildcard /usr/local/cuda/bin/nvcc),nvcc)
 bonus:
