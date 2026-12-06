@@ -9,6 +9,7 @@ make setup
 make part1       # Parts 1
 make part2       # Parts 2
 make part3       # Parts 3
+make abtest      # fixed-size OpenMP comparison (part3/results/abtest.csv)
 make bonus       # bonus
 ```
 

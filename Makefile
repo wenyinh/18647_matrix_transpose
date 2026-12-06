@@ -8,7 +8,7 @@ MKL_LIB = $(if $(wildcard $(MKL_PREFIX)/lib/intel64),$(MKL_PREFIX)/lib/intel64,$
 MKL_LIBS = $(foreach name,intel_lp64 sequential core,$(firstword $(wildcard $(MKL_LIB)/libmkl_$(name).so*)))
 MKL_FLAGS = -I$(MKL_PREFIX)/include -Wl,-rpath,$(MKL_LIB) -Wl,--no-as-needed $(MKL_LIBS) -lpthread -lm -ldl
 
-.PHONY: all setup part1 part2 part3 bonus clean
+.PHONY: all setup part1 part2 part3 abtest bonus clean
 .NOTPARALLEL:
 all: part1 part2 part3
 
@@ -76,8 +76,21 @@ build/part3-omp-%: build/part3-u%/unroll_factor.h $(PARALLEL) $(TUNING)/transpos
 
 # Fixed-size comparison of repeated and persistent OpenMP parallel regions.
 AB_SOURCES = $(TUNING)/transpose-ab.cpp $(TUNING)/transpose_openmp.cpp $(TUNING)/transpose_unrolled.cpp
+# On macOS the system compiler uses the separately installed OpenMP runtime.
+AB_OMP_FLAGS = $(OMP_FLAGS)
+ifeq ($(shell uname -s),Darwin)
+ifeq ($(origin CXX),default)
+AB_LIBOMP ?= $(firstword $(wildcard /opt/homebrew/opt/libomp /usr/local/opt/libomp))
+ifneq ($(AB_LIBOMP),)
+AB_OMP_FLAGS = -Xpreprocessor -fopenmp -I$(AB_LIBOMP)/include -L$(AB_LIBOMP)/lib -lomp
+endif
+endif
+endif
+abtest: build/transpose-ab
+	$(PYTHON) $(TUNING)/run-thread-ab.py
+
 build/transpose-ab: $(AB_SOURCES) build/part3-u5/unroll_factor.h $(TUNING)/transpose.h Makefile
-	$(CXX) $(CXXFLAGS) -O3 -Werror=unknown-pragmas -Ibuild/part3-u5 $(AB_SOURCES) $(OMP_FLAGS) -o $@
+	$(CXX) $(CXXFLAGS) -O3 -Werror=unknown-pragmas -Ibuild/part3-u5 $(AB_SOURCES) $(AB_OMP_FLAGS) -o $@
 
 # Bonus - dense transpose on an NVIDIA GPU.
 NVCC ?= $(or $(wildcard /usr/local/cuda/bin/nvcc),nvcc)
